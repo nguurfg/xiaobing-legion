@@ -3,15 +3,19 @@
   <head>
     <meta charset="utf-8">
 
-    <title>Cocos Creator | DaTaoSha</title>
+    <title>DaTaoSha</title>
 
-    <meta name="viewport" content="width=device-width,user-scalable=no,initial-scale=1,minimum-scale=1,maximum-scale=1,minimal-ui=true"/>
+    <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"/>
     <meta name="apple-mobile-web-app-capable" content="yes"/>
     <meta name="mobile-web-app-capable" content="yes"/>
     <meta name="full-screen" content="yes"/>
-    <meta name="screen-orientation" content="portrait"/>
+    <meta name="screen-orientation" content="landscape"/>
     <meta name="x5-fullscreen" content="true"/>
+    <meta name="x5-orientation" content="landscape"/>
+    <meta name="x5-page-mode" content="app"/>
     <meta name="360-fullscreen" content="true"/>
+    <meta name="browsermode" content="application"/>
+    <meta name="format-detection" content="telephone=no"/>
 
     <meta name="renderer" content="webkit"/>
     <meta name="force-rendering" content="webkit"/>
@@ -21,62 +25,104 @@
     <link rel="icon" href="favicon.ico"/>
   </head>
   <body>
-    <h1 class="header">DaTaoSha</h1>
-
-    <div id="GameDiv" cc_exact_fit_screen="false" style="width: 428px; height: 762px;">
+    <div id="GameDiv">
       <div id="Cocos3dGameContainer">
-        <canvas id="GameCanvas" width="428" height="762" tabindex="99"></canvas>
+        <canvas id="GameCanvas" tabindex="99"></canvas>
       </div>
     </div>
-    <p class="footer">
-      Created with <a href="https://www.cocos.com/products" title="Cocos Creator">Cocos Creator</a>
-    </p>
 
 <script src="src/polyfills.bundle.5adbf.js" charset="utf-8"> </script>
 
 <script src="src/system.bundle.543e6.js" charset="utf-8"> </script>
 
+<script src="cocos-js/eng/seg0.js" charset="utf-8"> </script>
+<script src="cocos-js/eng/seg1.js" charset="utf-8"> </script>
+<script src="cocos-js/eng/seg2.js" charset="utf-8"> </script>
+<script src="cocos-js/eng/seg3.js" charset="utf-8"> </script>
+
 <script>
 (function () {
-  var TARGET_KEY = '_virtual_cc-8VxYY4r_.js';
-  var PARTS = ['cocos-js/_virtual_cc_part0.js', 'cocos-js/_virtual_cc_part1.js'];
-  var joined = null;
-  var loading = null;
-  var base = location.href.replace(/[^\/?#]*([?#].*)?$/, '');
+  var KEY = '_virtual_cc-8VxYY4r_.js';
+  var segs = window.__CC_SEG;
+  var ready = false;
 
-  function isTarget(u) {
-    return typeof u === 'string' && u.indexOf(TARGET_KEY) >= 0;
+  if (segs && segs.length) {
+    (0, eval)(segs.join(''));
+    window.__CC_SEG = null;
+    ready = true;
   }
 
-  function fetchAll() {
-    if (joined !== null) return Promise.resolve(joined);
-    if (loading) return loading;
-    loading = Promise.all(PARTS.map(function (p) {
-      return fetch(base + p, { cache: 'no-store' }).then(function (r) {
-        if (!r.ok) throw new Error('HTTP ' + r.status + ' / ' + p);
-        return r.text();
-      });
-    })).then(function (arr) {
-      joined = arr.join('');
-      return joined;
-    });
-    return loading;
-  }
+  if (!ready) return;
 
-  var S = window.System;
-  var proto = Object.getPrototypeOf(S);
-  var protoInstantiate = proto.instantiate;
+  var proto = Object.getPrototypeOf(window.System);
+  var origCreate = proto.createScript;
+  var origInstantiate = proto.instantiate;
+
+  proto.createScript = function (url) {
+    if (url && url.indexOf(KEY) >= 0) {
+      var el = document.createElement('script');
+      el.async = true;
+      el.setAttribute('data-bz-skip', '1');
+      return el;
+    }
+    return origCreate.call(this, url);
+  };
 
   proto.instantiate = function (url, parent) {
-    if (!isTarget(url)) {
-      return protoInstantiate.call(this, url, parent);
+    if (url && url.indexOf(KEY) >= 0) {
+      var self = this;
+      return Promise.resolve().then(function () {
+        return self.getRegister();
+      });
     }
-    var self = this;
-    return fetchAll().then(function (src) {
-      (0, eval)(src + '\n//# sourceURL=' + url);
-      return self.getRegister();
-    });
+    return origInstantiate.call(this, url, parent);
   };
+})();
+</script>
+
+<script>
+(function () {
+  var div = document.getElementById('GameDiv');
+  var cvs = document.getElementById('GameCanvas');
+
+  function apply() {
+    var vw = window.innerWidth;
+    var vh = window.innerHeight;
+    var land = vw >= vh;
+
+    div.style.position = 'absolute';
+    div.style.margin = '0';
+    div.style.padding = '0';
+    div.style.overflow = 'hidden';
+
+    if (land) {
+      div.style.width = vw + 'px';
+      div.style.height = vh + 'px';
+      div.style.left = '0';
+      div.style.top = '0';
+      div.style.transform = '';
+    } else {
+      div.style.width = vh + 'px';
+      div.style.height = vw + 'px';
+      div.style.left = '0';
+      div.style.top = '0';
+      div.style.transformOrigin = '0 0';
+      div.style.transform = 'rotate(90deg) translate(0px, ' + (-vh) + 'px)';
+    }
+
+    cvs.style.width = '100%';
+    cvs.style.height = '100%';
+    cvs.style.display = 'block';
+  }
+
+  window.addEventListener('resize', apply, false);
+  window.addEventListener('orientationchange', function () { setTimeout(apply, 150); }, false);
+  apply();
+
+  document.addEventListener('touchmove', function (e) {
+    if (e.touches.length > 1) e.preventDefault();
+  }, { passive: false });
+  document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
 })();
 </script>
 

@@ -44,17 +44,35 @@
 (function () {
   var KEY = '_virtual_cc-8VxYY4r_.js';
   var segs = window.__CC_SEG;
-  var ready = false;
+  if (!segs || !segs.length) return;
 
-  if (segs && segs.length) {
+  var S = window.System;
+  var engineReg = null;
+
+  var origRegister = S.register;
+  S.register = function (deps, factory) {
+    if (engineReg === null) {
+      engineReg = [deps, factory];
+      return;
+    }
+    return origRegister.apply(this, arguments);
+  };
+
+  try {
     (0, eval)(segs.join(''));
-    window.__CC_SEG = null;
-    ready = true;
+  } catch (e) {
+    console.error('[CC] engine eval failed', e);
   }
 
-  if (!ready) return;
+  S.register = origRegister;
+  window.__CC_SEG = null;
 
-  var proto = Object.getPrototypeOf(window.System);
+  if (!engineReg) {
+    console.error('[CC] engine register not captured');
+    return;
+  }
+
+  var proto = Object.getPrototypeOf(S);
   var origCreate = proto.createScript;
   var origInstantiate = proto.instantiate;
 
@@ -70,10 +88,7 @@
 
   proto.instantiate = function (url, parent) {
     if (url && url.indexOf(KEY) >= 0) {
-      var self = this;
-      return Promise.resolve().then(function () {
-        return self.getRegister();
-      });
+      return Promise.resolve(engineReg);
     }
     return origInstantiate.call(this, url, parent);
   };

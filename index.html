@@ -31,15 +31,55 @@
     <p class="footer">
       Created with <a href="https://www.cocos.com/products" title="Cocos Creator">Cocos Creator</a>
     </p>
-    <!-- Polyfills bundle. -->
 
-<script src="src/polyfills.bundle.5adbf.js" charset="utf-8"> </script>    
+<script src="src/polyfills.bundle.5adbf.js" charset="utf-8"> </script>
 
-
-<!-- SystemJS support. -->
 <script src="src/system.bundle.543e6.js" charset="utf-8"> </script>
 
-<!-- Import map -->
+<script>
+(function () {
+  var TARGET_KEY = '_virtual_cc-8VxYY4r_.js';
+  var PARTS = ['cocos-js/_virtual_cc_part0.js', 'cocos-js/_virtual_cc_part1.js'];
+  var joined = null;
+  var loading = null;
+  var base = location.href.replace(/[^\/?#]*([?#].*)?$/, '');
+
+  function isTarget(u) {
+    return typeof u === 'string' && u.indexOf(TARGET_KEY) >= 0;
+  }
+
+  function fetchAll() {
+    if (joined !== null) return Promise.resolve(joined);
+    if (loading) return loading;
+    loading = Promise.all(PARTS.map(function (p) {
+      return fetch(base + p, { cache: 'no-store' }).then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status + ' / ' + p);
+        return r.text();
+      });
+    })).then(function (arr) {
+      joined = arr.join('');
+      return joined;
+    });
+    return loading;
+  }
+
+  var S = window.System;
+  var proto = Object.getPrototypeOf(S);
+  var protoInstantiate = proto.instantiate;
+
+  proto.instantiate = function (url, parent) {
+    if (!isTarget(url)) {
+      return protoInstantiate.call(this, url, parent);
+    }
+    var self = this;
+    return fetchAll().then(function (src) {
+      (0, eval)(src + '\n//# sourceURL=' + url);
+      return self.getRegister();
+    });
+  };
+})();
+</script>
+
 <script src="src/import-map.9a50e.json" type="systemjs-importmap" charset="utf-8"> </script>
 
 <script>
